@@ -285,21 +285,34 @@
   }
   .part-gap:hover, .part-gap:focus { border-color: var(--border); background: var(--surface-hover); }
   .part-gap-preview { margin: -12px 0 18px; }
-  .part-img {
-    position: relative; margin: 10px 0;
+  /* 图片：内联在正文流中，缩放/删除控件常驻，方便在旁边继续写字 */
+  .img-wrap, .part-img {
+    position: relative; display: inline-block; vertical-align: top;
+    margin: 8px 10px 8px 0; max-width: 100%; line-height: 0;
   }
-  .part-img img { display: block; max-width: 100%; height: auto; }
-  .part-img-actions {
-    position: absolute; right: 5px; top: 5px; display: flex; gap: 3px;
-    opacity: 0; transition: opacity .15s;
+  .img-wrap img, .part-img img { display: block; max-width: 100%; height: auto; border: none; }
+  .img-actions, .part-img-actions {
+    position: absolute; right: 6px; top: 6px; display: flex; gap: 2px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 7px;
+    padding: 2px; opacity: .85; transition: opacity .15s; line-height: 1;
+    box-shadow: 0 1px 5px rgba(0,0,0,.12);
   }
+  .img-wrap:hover .img-actions, .img-wrap:focus-within .img-actions,
   .part-img:hover .part-img-actions { opacity: 1; }
-  .part-img-actions button {
-    width: 24px; height: 24px; border-radius: 5px; background: var(--surface);
-    border: 1px solid var(--border); color: var(--text); font-size: 13px;
-    display: grid; place-items: center;
+  .img-actions button, .part-img-actions button {
+    width: 24px; height: 24px; border-radius: 5px; border: none;
+    background: transparent; color: var(--text); font-size: 14px;
+    display: grid; place-items: center; cursor: pointer;
   }
-  .part-img-actions button:hover { background: var(--accent-soft); color: var(--accent-text); }
+  .img-actions button:hover, .part-img-actions button:hover { background: var(--accent-soft); color: var(--accent-text); }
+  .img-actions button[data-img-act="del"]:hover,
+  .part-img-actions button[data-img-act="del"]:hover { background: var(--danger-soft); color: var(--danger); }
+  .img-resize {
+    position: absolute; right: -2px; bottom: -2px; width: 15px; height: 15px;
+    border-right: 3px solid var(--accent); border-bottom: 3px solid var(--accent);
+    border-radius: 0 0 4px 0; cursor: nwse-resize; opacity: .65;
+  }
+  .img-wrap:hover .img-resize { opacity: 1; }
   .fmt-pop-wrap { position: relative; }
   .fmt-pop {
     position: absolute; top: 33px; left: 0; z-index: 16; display: none;
@@ -314,9 +327,38 @@
   .fmt-pop button:hover { background: var(--accent-soft); color: var(--accent-text); }
   .fmt-pop button.active { background: var(--accent-soft); color: var(--accent-text); font-weight: 700; }
   .fmt-pop button.h-clear { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 8px; border-radius: 0 0 6px 6px; }
-  .preview .img-wrap { margin: 0 0 1em; }
+  .preview .img-wrap { display: block; margin: 0 0 1em; }
   .preview .img-wrap img { display: block; max-width: 100%; height: auto; border: none; }
+  .preview .img-actions, .preview .img-resize { display: none; }
 
+  /* 帮助弹窗 */
+  .help-modal { width: min(840px, 100%); padding: 18px 22px; }
+  .help-toc { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .help-toc a { padding: 3px 9px; border-radius: 6px; background: var(--surface-hover); color: var(--text-sub); font-size: 12px; text-decoration: none; }
+  .help-toc a:hover { color: var(--accent-text); background: var(--accent-soft); }
+  .help-body { max-height: 62vh; overflow-y: auto; padding-right: 6px; }
+  .help-card { padding: 4px 0 14px; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .help-card:last-child { border-bottom: none; margin-bottom: 0; }
+  .help-card h2 { margin: 0 0 8px; font-size: 17px; font-weight: 700; }
+  .help-card h3 { margin: 14px 0 6px; font-size: 14px; font-weight: 700; }
+  .help-card h3:first-of-type { margin-top: 4px; }
+  .help-card p, .help-card li { margin: 6px 0; color: var(--text-sub); font-size: 13.5px; line-height: 1.7; }
+  .help-card ul, .help-card ol { margin: 6px 0; padding-left: 22px; }
+  .help-card strong { color: var(--text); font-weight: 600; }
+  .help-card table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+  .help-card th, .help-card td { border: 1px solid var(--border); padding: 6px 9px; text-align: left; vertical-align: top; }
+  .help-card th { background: var(--surface-hover); color: var(--text); font-weight: 600; }
+  .help-card td { color: var(--text-sub); }
+  .help-card kbd { display: inline-block; padding: 0 5px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; background: var(--surface-hover); color: var(--text); font: 11.5px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+  .help-tag { display: inline-block; background: var(--surface-hover); color: var(--text); border: 1px solid var(--border); border-radius: 5px; padding: 0 6px; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+  .help-note { background: var(--accent-soft); color: var(--accent-text); border-radius: 7px; padding: 8px 12px; margin: 9px 0; font-size: 13px; }
+  .help-warn { background: var(--danger-soft); color: var(--danger); border-radius: 7px; padding: 8px 12px; margin: 9px 0; font-size: 13px; }
+  .help-steps { counter-reset: hs; list-style: none; padding: 0; }
+  .help-steps li { counter-increment: hs; position: relative; padding-left: 28px; }
+  .help-steps li::before { content: counter(hs); position: absolute; left: 0; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+  .help-dev { border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; background: var(--surface-hover); margin-top: 10px; }
+  .help-dev strong { color: var(--text); }
+  .help-dev p { margin: 4px 0 0; font-size: 13px; }
   /* 图片裁剪弹窗 */
   .modal-mask {
     position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.5);
@@ -367,11 +409,40 @@
   .preview { display: none; padding-top: 20px; font-size: 15px; line-height: 1.85; }
   .preview.show { display: block; }
   .preview h1,.preview h2,.preview h3,.preview h4,
-  .rich-body h1,.rich-body h2,.rich-body h3,.rich-body h4 { line-height: 1.35; margin: 1.2em 0 .4em; }
-  .preview h1,.rich-body h1 { font-size: 24px; }
-  .preview h2,.rich-body h2 { font-size: 20px; }
-  .preview h3,.rich-body h3 { font-size: 17px; }
-  .preview h4,.rich-body h4 { font-size: 15px; }
+  .rich-body h1,.rich-body h2,.rich-body h3,.rich-body h4 { line-height: 1.35; margin: 1.35em 0 .45em; font-weight: 700; }
+  .preview h1,.rich-body h1 { font-size: 26px; font-weight: 800; }
+  .preview h2,.rich-body h2 { font-size: 21px; }
+  .preview h3,.rich-body h3 { font-size: 17.5px; }
+  .preview h4,.rich-body h4 { font-size: 15.5px; }
+  .preview ol,.rich-body ol { list-style-type: decimal; padding-left: 28px; }
+  .fmt-pop button[data-h="1"] { font-size: 16px; font-weight: 700; }
+  .fmt-pop button[data-h="2"] { font-size: 14.5px; font-weight: 700; }
+  .fmt-pop button[data-h="3"] { font-size: 13.5px; }
+  .fmt-pop button[data-h="4"] { font-size: 12.5px; }
+  #imgModal .modal.drag-over { outline: 2px dashed var(--accent); outline-offset: -4px; }
+  .log-date { font-size: 16px; font-weight: 700; color: var(--accent-text); margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .log-row { margin: 6px 0; font-size: 13.5px; color: var(--text-sub); }
+  .log-row.log-note { font-size: 14px; line-height: 1.9; color: var(--text); }
+  .log-row strong { color: var(--text); }
+  .log-badge { display: inline-block; min-width: 76px; }
+  /* 导入弹窗 */
+  .import-drop {
+    border: 2px dashed var(--border); border-radius: 12px; padding: 26px 18px;
+    text-align: center; background: var(--bg); transition: border-color .15s, background .15s;
+  }
+  .import-drop.drag-over { border-color: var(--accent); background: var(--accent-soft); }
+  .import-drop-icon { font-size: 28px; color: var(--accent); margin-bottom: 6px; }
+  .import-drop strong { font-size: 15px; }
+  .import-drop p { color: var(--text-muted); font-size: 12.5px; margin: 8px 0 14px; line-height: 1.6; }
+  .import-opts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 14px 0 8px; font-size: 13px; color: var(--text-sub); }
+  .import-opts label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .import-log { max-height: 26vh; overflow-y: auto; margin-top: 8px; font-size: 12.5px; }
+  .import-row { padding: 6px 10px; border-radius: 6px; margin: 4px 0; background: var(--bg); color: var(--text-sub); }
+  .import-row.ok span { color: #16a34a; font-weight: 700; }
+  .import-row.err span { color: var(--danger); font-weight: 700; }
+  .import-row em { float: right; font-style: normal; color: var(--text-muted); }
+  .import-summary { padding: 8px 10px 0; font-weight: 600; color: var(--text); }
+  .import-loading { color: var(--text-muted); padding: 8px 0; }
   .rich-body > :first-child { margin-top: 0; }
   .preview p,.rich-body p { margin: 0 0 1em; }
   .preview ul,.preview ol,.rich-body ul,.rich-body ol { padding-left: 24px; margin: 0 0 1em; }
@@ -512,8 +583,12 @@
     #printArea .part-card-preview .code-head { border-bottom: none; }
     #printArea img { max-width: 100%; }
   }
-  /* Mobile */
-  .menu-btn { display: none; }
+  /* 导航折叠：桌面端隐藏左侧导航，让笔记页占满整屏 */
+  .menu-btn { display: grid; }
+  .menu-btn.nav-active { color: var(--accent-text); background: var(--accent-soft); }
+  @media (min-width: 761px) {
+    .app.nav-collapsed .sidebar { display: none; }
+  }
   .backdrop { display: none; }
   @media (max-width: 760px) {
     .sidebar {
@@ -571,7 +646,8 @@
 
   <main class="editor" id="editor">
     <div class="toolbar">
-      <button class="icon-btn menu-btn" id="btnMenu" title="笔记列表">☰</button>
+      <button class="icon-btn menu-btn" id="btnMenu" title="收起 / 展开左侧导航">☰</button>
+      <button class="text-btn" id="btnSave" title="手动保存 (Ctrl+S)"><span aria-hidden="true">✓</span><span class="btn-label">保存</span></button>
       <div class="save-status"><span class="dot" id="saveDot"></span><span id="saveText">已保存</span></div>
       <div class="segmented" id="modeSwitch">
         <button data-mode="edit" class="active">编辑</button>
@@ -580,6 +656,8 @@
       <div class="divider"></div>
       <button class="icon-btn" id="btnPin" title="置顶 / 取消置顶">📌</button>
       <button class="text-btn" id="btnExportMd" title="导出当前笔记为 Markdown"><span aria-hidden="true">⬇</span><span class="btn-label">导出 MD</span></button>
+      <button class="text-btn" id="btnDevLog" title="开发日志"><span aria-hidden="true">⌁</span><span class="btn-label">日志</span></button>
+      <button class="icon-btn" id="btnHelp" title="使用说明">?</button>
       <button class="icon-btn danger" id="btnDelete" title="删除当前笔记">🗑</button>
     </div>
 
@@ -664,7 +742,7 @@
     <input type="file" id="imgFile" accept="image/*" hidden>
     <div id="imgPick" style="text-align:center;padding:28px 12px">
       <button class="modal-btn primary" id="btnPickImg">选择图片</button>
-      <p style="color:var(--text-muted);font-size:12px;margin:10px 0 0">支持 JPG / PNG / WebP，插入后可拖动裁剪框、调整显示大小</p>
+      <p style="color:var(--text-muted);font-size:12px;margin:10px 0 0">支持 JPG / PNG / WebP，也可直接拖入图片或按 Ctrl+V 粘贴；插入后可拖动裁剪框、调整显示大小</p>
     </div>
     <div id="imgEditor" style="display:none">
       <div class="crop-stage" id="cropStage">
@@ -696,6 +774,110 @@
   </div>
 </div>
 
+<div class="modal-mask" id="devLogModal">
+  <div class="modal help-modal">
+    <div class="modal-head">
+      <h3>CCNote 开发日志</h3>
+      <button class="icon-btn" id="devLogClose" title="关闭">×</button>
+    </div>
+    <div class="help-body">
+      <section class="help-card">
+        <div class="log-date">更新时间：2026-12-26</div>
+        <div class="log-row log-note">我是伟大的Calista女士，欢迎使用我开发的CCNote。<br>目前处于开发期，出现问题可以反馈给我，如果有想要的功能也可以告诉我，我这里会酌情添加。</div>
+      </section>
+    </div>
+    <div class="modal-foot">
+      <button class="modal-btn primary" id="devLogOk">知道了</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="importModal">
+  <div class="modal" style="width:min(560px,100%)">
+    <div class="modal-head">
+      <h3>导入笔记</h3>
+      <button class="icon-btn" id="importClose" title="关闭">×</button>
+    </div>
+    <div class="import-drop" id="importDrop">
+      <div class="import-drop-icon">⬆</div>
+      <div><strong>把文件拖到这里，或点击选择文件</strong></div>
+      <p>支持 .md / .txt / .json / .xmind，可一次选多个<br>XMind 会自动分 Part、生成层级编号与代码块</p>
+      <button class="modal-btn primary" id="btnPickImport">选择文件</button>
+    </div>
+    <div class="import-opts">
+      <label><input type="checkbox" id="optSkipDup"> 跳过内容重复的笔记</label>
+      <label><input type="checkbox" id="optReplace"> 导入 JSON 备份时先清空现有笔记</label>
+    </div>
+    <div class="import-log" id="importLog"></div>
+    <div class="modal-foot">
+      <button class="modal-btn primary" id="importOk">完成</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="helpModal">
+  <div class="modal help-modal">
+    <div class="modal-head">
+      <h3>CCNote 使用说明</h3>
+      <button class="icon-btn" id="helpClose" title="关闭">×</button>
+    </div>
+    <div class="help-toc"><a href="#help_start">开始写笔记</a><a href="#help_format">排版文字</a><a href="#help_part">把笔记分成几部分</a><a href="#help_image">图片和代码</a><a href="#help_io">导入和导出</a><a href="#help_tips">备份和小提示</a></div>
+    <div class="help-body">
+<section class="help-card" id="help_start"><h2>开始写笔记</h2><p>打开就能写，不用登录，也不用手动点保存。</p>
+<ol class="help-steps">
+<li>点左上角「＋ 新建」创建一条笔记。</li>
+<li>在最上面填标题，下面一行填标签（多个标签用逗号隔开，方便以后筛选）。</li>
+<li>在空白正文区直接打字，内容会自动保存；右上角显示「已保存」就说明存好了。</li>
+<li>点顶部「预览」查看排版效果，点「编辑」继续修改。</li>
+</ol>
+<p>常用快捷键：<kbd>Ctrl</kbd>+<kbd>N</kbd> 新建、<kbd>Ctrl</kbd>+<kbd>S</kbd> 保存、<kbd>Ctrl</kbd>+<kbd>K</kbd> 搜索。</p>
+<div class="help-note">左侧可以按标题、内容、标签搜笔记；点标签只看这一类；点「置顶」把常用笔记固定在最前，点「删除」移除笔记。想专心写笔记时，点工具栏最左侧的「☰」可收起左侧导航，页面只留笔记；再点一次即可恢复。</div></section>
+<section class="help-card" id="help_format"><h2>排版文字</h2><p><strong>先选中要改的文字，再点工具栏按钮</strong>，效果直接显示，不用自己打 # 或 ** 这类符号。</p>
+<table>
+<tr><th>按钮</th><th>怎么用</th></tr>
+<tr><td>H ▾</td><td>设为标题1 ~ 标题4；光标在标题里点「清除标题」就变回正文</td></tr>
+<tr><td>A ▾</td><td>改文字颜色，也可以点「清除颜色」还原</td></tr>
+<tr><td>B</td><td>加粗 / 取消加粗</td></tr>
+<tr><td>编号</td><td>给选中的每一行按顺序加上 1. 2. 3.</td></tr>
+</table></section>
+<section class="help-card" id="help_part"><h2>把笔记分成几部分</h2><p>长笔记可以分成一个个 Part，按章节写更清楚。</p>
+<ol class="help-steps">
+<li>把光标放到想分开的位置，点工具栏「Part」，新的 Part 就从这里开始；如果先选中一段文字，选中的部分会归入新 Part。</li>
+<li>Part 标题前会自动编号，直接点标题就能改名；右上角的 ↑ ↓ 调整顺序，× 删除整个 Part。</li>
+<li>点 Part 底部的「↵ 从新的一行开始」，在这一部分末尾另起一行继续写。</li>
+<li>两个 Part 之间的空档也能点进去打字，用来写过渡内容。</li>
+</ol></section>
+<section class="help-card" id="help_image"><h2>图片和代码</h2><h3>插入图片</h3>
+<ol class="help-steps">
+<li>点工具栏「图片」，可以选图片，也可以直接把图片拖进弹窗或按 Ctrl+V 粘贴。</li>
+<li>拖动裁剪框选范围，再选「裁剪比例」和「显示大小」，点「插入图片」。</li>
+<li>图片右上角常驻 − 缩小、＋ 放大、× 删除，右下角可拖动调整大小；直接在图片旁边打字就能继续写，不用另找位置。</li>
+</ol>
+<h3>写代码</h3>
+<ul>
+<li>点「代码块」插入代码框，默认 Python，右上角「语言类型」可切换；点 × 删除整个代码块。</li>
+<li>代码框后面会自动留一个空行，方便接着写；直接粘贴代码也会自动放进代码块。</li>
+</ul></section>
+<section class="help-card" id="help_io"><h2>导入和导出</h2><h3>导入</h3>
+<p>点左下角「导入笔记」打开导入窗口，把文件拖进去或点「选择文件」，可一次选多个并逐条显示结果：<span class="help-tag">.md</span> <span class="help-tag">.txt</span> <span class="help-tag">.xmind</span> <span class="help-tag">.json</span>。还可以勾选「跳过重复」或「清空后恢复备份」。</p>
+<ul>
+<li>导入 XMind 会自动分 Part、按层级编号、把代码放进代码块，并保留红色标注；认不出的图片会用「图1」「图2」占位。</li>
+<li>导入 .json 可以完整恢复之前导出的备份，连图片一起带回来。</li>
+</ul>
+<h3>导出</h3>
+<p>点左下角「导出笔记」，选 Word、PDF、Markdown 或 JSON 备份；顶部「导出 MD」可快速导出当前笔记。选 PDF 时，在打印窗口把目标打印机设为「另存为 PDF」。</p></section>
+<section class="help-card" id="help_tips"><h2>备份和小提示</h2><div class="help-note"><strong>记得备份</strong>：笔记保存在你当前用的这个浏览器里。换电脑、换浏览器或清理浏览器数据前，先点「导出笔记 → JSON 备份」存一份文件；到新设备点「导入笔记」选这个文件，笔记和图片就都回来了。</div>
+<ul>
+<li>点顶部「保存」或按 Ctrl+S 可立即保存，保存后刷新内容不会丢失；点「日志」看更新记录，左下角纯色方块切换黑白主题。</li>
+<li>在线版更新后按 <kbd>Ctrl</kbd>+<kbd>F5</kbd> 刷新即可用上新功能；如果还显示旧版，在网址末尾加 <span class="help-tag">?v=2</span>（数字可递增）。</li>
+</ul></section>
+    </div>
+    <div class="modal-foot">
+      <button class="modal-btn primary" id="helpOk">知道了</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="toastAction" hidden></button></div>
 
 <script>
@@ -715,7 +897,7 @@
 
   let notes = load(DATA_KEY, []);
   let images = load(IMG_KEY, {});
-  let ui = Object.assign({ activeId: null, theme: 'light', mode: 'edit', tag: '', devNoteHidden: false }, load(UI_KEY, {}));
+  let ui = Object.assign({ activeId: null, theme: 'light', mode: 'edit', tag: '', devNoteHidden: false, navCollapsed: false }, load(UI_KEY, {}));
   let query = '';
   let saveTimer = null;
   let toastTimer = null;
@@ -750,6 +932,13 @@
       if (hit) { n.content = lines.join('\n'); changed = true; }
     });
     if (changed) persist();
+  }
+  function imageIdBySrc(src) {
+    if (!src) return '';
+    for (const key in images) {
+      if (images[key] && images[key].src === src) return key;
+    }
+    return '';
   }
   function expandImages(content) {
     return String(content || '').replace(/^\[\[img:([A-Za-z0-9_-]+)\]\]$/gm, (line, id) => {
@@ -854,6 +1043,7 @@
     $('btnExportMd').style.display = has ? 'inline-flex' : 'none';
     $('btnDelete').style.display = has ? 'grid' : 'none';
     if (!has) return;
+    $('btnSave').style.display = has ? 'inline-flex' : 'none';
     if (document.activeElement !== $('titleInput')) $('titleInput').value = n.title;
     if (document.activeElement !== $('tagInput')) $('tagInput').value = n.tags.join(', ');
     if (hasParts(n.content)) renderPartsEditor(n);
@@ -918,7 +1108,7 @@
     const out = [];
     parts.forEach((p, i) => {
       out.push(p);
-      if (p.isSection && parts[i + 1] && parts[i + 1].isSection) {
+      if (p.isSection && (!parts[i + 1] || parts[i + 1].isSection)) {
         out.push({ title: '', body: [''], isSection: false, isGap: true });
       }
     });
@@ -948,11 +1138,22 @@
     return '#' + [rgb[1], rgb[2], rgb[3]].map(v => Math.min(255, Number(v)).toString(16).padStart(2, '0')).join('');
   }
   function nodeToText(node, defColor) {
-    if (node.nodeType === 3) return node.nodeValue.replace(/\u00a0/g, ' ');
+    if (node.nodeType === 3) return node.nodeValue.replace(/\u00a0/g, ' ').replace(/\u200b/g, '');
     if (node.nodeType !== 1) return '';
     const tag = node.tagName.toLowerCase();
     const inner = () => Array.from(node.childNodes).map(n => nodeToText(n, defColor)).join('');
     if (tag === 'br') return '\n';
+    if (tag === 'img') {
+      const src = node.getAttribute('src') || '';
+      const id = imageIdBySrc(src);
+      return (id ? '[[img:' + id + ']]' : (src ? '![图片](' + src + '){w=80}' : '')) + '\n';
+    }
+    if ((tag === 'div' || tag === 'span') && node.classList && (node.classList.contains('img-wrap') || node.classList.contains('part-img'))) {
+      const im = node.querySelector('img');
+      const src = im ? (im.getAttribute('src') || '') : '';
+      const id = (node.dataset && node.dataset.img) || imageIdBySrc(src);
+      return (id ? '[[img:' + id + ']]' : (src ? '![图片](' + src + '){w=80}' : '')) + '\n';
+    }
     if (tag === 'div' && node.classList && node.classList.contains('code-block')) {
       const codeEl = node.querySelector('code');
       const code = codeEl ? codeEl.textContent.replace(/\n+$/, '') : '';
@@ -1002,7 +1203,7 @@
       acceptNode(node) {
         let p = node.parentElement;
         while (p && p !== root) {
-          if (p.classList && p.classList.contains('code-head')) return NodeFilter.FILTER_REJECT;
+          if (p.classList && (p.classList.contains('code-head') || p.classList.contains('img-wrap') || p.classList.contains('part-img'))) return NodeFilter.FILTER_REJECT;
           p = p.parentElement;
         }
         return NodeFilter.FILTER_ACCEPT;
@@ -1073,43 +1274,12 @@
         head.querySelector('.part-title').value = p.title;
         card.appendChild(head);
       }
-      let seg = [];
-      const flush = () => {
-        if (!seg.length) return;
-        const ta = document.createElement('div');
-        ta.className = 'part-body rich-body';
-        ta.contentEditable = 'true';
-        ta.dataset.placeholder = '......';
-        ta.innerHTML = renderInlineMd(escapeHtml(seg.join('\n')), true);
-        card.appendChild(ta);
-        seg = [];
-      };
-      p.body.forEach(line => {
-        const m = line.match(IMG_TOKEN_RE);
-        if (m && images[m[1]]) {
-          flush();
-          const im = images[m[1]];
-          const wrap = document.createElement('div');
-          wrap.className = 'part-img';
-          wrap.dataset.img = m[1];
-          wrap.innerHTML =
-            '<img src="' + im.src + '" style="width:' + (im.w || 80) + '%" alt="图片">' +
-            '<span class="part-img-actions">' +
-              '<button type="button" data-img-act="small" title="缩小">−</button>' +
-              '<button type="button" data-img-act="big" title="放大">＋</button>' +
-              '<button type="button" data-img-act="del" title="删除图片">×</button>' +
-            '</span>';
-          card.appendChild(wrap);
-        } else seg.push(line);
-      });
-      flush();
-      if (!card.querySelector('.part-body')) {
-        const ta = document.createElement('div');
-        ta.className = 'part-body rich-body';
-        ta.contentEditable = 'true';
-        ta.dataset.placeholder = '这一部分的内容…';
-        card.appendChild(ta);
-      }
+      const ta = document.createElement('div');
+      ta.className = 'part-body rich-body';
+      ta.contentEditable = 'true';
+      ta.dataset.placeholder = '这一部分的内容…';
+      ta.innerHTML = renderInlineMd(escapeHtml(p.body.join('\n')), true);
+      card.appendChild(ta);
       if (p.isSection) {
         const nl = document.createElement('button');
         nl.type = 'button';
@@ -1203,7 +1373,7 @@
     let partNo = 0;
     return parts.map(p => {
       const body = p.body.join('\n');
-      if (p.isGap) return '<div class="part-gap-preview">' + renderInlineMd(escapeHtml(body)) + '</div>';
+      if (p.isGap) return body.trim() ? '<div class="part-gap-preview">' + renderInlineMd(escapeHtml(body)) + '</div>' : '';
       if (!p.isSection) return renderInlineMd(escapeHtml(body));
       partNo++;
       return '<section class="part-card-preview"><div class="part-title-preview">' +
@@ -1246,6 +1416,21 @@
     wrap.appendChild(head); wrap.appendChild(pre);
     return wrap;
   }
+  function imageHtml(id, src, w, editable) {
+    const width = Number(w) || 80;
+    const img = '<img src="' + src + '" style="width:' + width + '%" alt="图片">';
+    const tag = '<span class="img-wrap"' + (id ? ' data-img="' + id + '"' : '') +
+      (editable ? ' contenteditable="false"' : '') + '>' + img;
+    if (!editable) return tag + '</span>';
+    return tag +
+      '<span class="img-actions">' +
+        '<button type="button" data-img-act="small" title="缩小">−</button>' +
+        '<button type="button" data-img-act="big" title="放大">＋</button>' +
+        '<button type="button" data-img-act="del" title="删除图片">×</button>' +
+      '</span>' +
+      '<span class="img-resize" data-img-act="resize" title="拖动调整大小"></span>' +
+      '</span>\u200b';
+  }
   function renderInlineMd(escaped, editable) {
     const lines = escaped.split('\n');
     let out = '', inCode = false, listType = '', afterCode = false;
@@ -1287,12 +1472,12 @@
       if ((m = line.match(IMG_TOKEN_RE))) {
         closeList();
         const im = images[m[1]];
-        if (im) out += '<div class="img-wrap"><img src="' + im.src + '" style="width:' + (im.w || 80) + '%" alt="图片"></div>';
+        if (im) out += imageHtml(m[1], im.src, im.w || 80, !!editable);
         continue;
       }
       if ((m = line.match(/^!\[([^\]]*)\]\((data:image\/[^)]+)\)(\{w=(\d+)\})?$/))) {
         closeList();
-        out += '<div class="img-wrap"><img src="' + m[2] + '" style="width:' + (m[4] || 80) + '%" alt="' + m[1] + '"></div>';
+        out += imageHtml('', m[2], m[4] || 80, !!editable);
         continue;
       }
       if ((m = line.match(/^(#{1,4})\s+(.*)$/))) { closeList(); out += '<h' + m[1].length + '>' + inline(m[2]) + '</h' + m[1].length + '>'; continue; }
@@ -1464,7 +1649,16 @@
     syncParts();
     persist();
     renderEditor();
-    showToast('图片已插入，悬停图片可缩放或删除');
+    const wrap = document.querySelector('.img-wrap[data-img="' + id + '"]');
+    if (wrap) {
+      const ce = wrap.closest('[contenteditable="true"]');
+      if (ce) ce.focus();
+      const r = document.createRange();
+      r.setStartAfter(wrap); r.collapse(true);
+      const sel = window.getSelection();
+      if (sel) { sel.removeAllRanges(); sel.addRange(r); }
+    }
+    showToast('图片已插入，可直接缩放删除或在旁边写字');
   }
   function looksLikeCode(text) {
     const t = text.trim();
@@ -1514,7 +1708,15 @@
   }
   function flushSave() {
     clearTimeout(saveTimer);
+    saveTimer = null;
     persist(); renderList(); renderTags(); setSaveState(false);
+  }
+  function saveNow() {
+    if (activeNote()) syncParts();
+    flushSave();
+    const d = new Date(), pad = x => String(x).padStart(2, '0');
+    $('saveText').textContent = '已保存 ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    showToast('已保存，刷新后内容不会改变');
   }
   function setSaveState(saving) {
     $('saveDot').classList.toggle('saving', saving);
@@ -1825,36 +2027,79 @@
     ui.activeId = id;
     return 1;
   }
-  function importFiles(files) {
-    const list = Array.from(files || []);
-    if (!list.length) return;
-    let done = 0, added = 0, failed = [], lastError = '';
-    const finish = () => {
-      if (done < list.length) return;
-      persist(); saveUI(); renderAll();
-      if (added) showToast('已导入 ' + added + ' 条笔记');
-      else if (lastError) showToast('导入失败：' + lastError);
-      else if (failed.length) showToast('导入失败：' + failed.join('、'));
-    };
-    list.forEach(file => {
-      const ext = (file.name.split('.').pop() || '').toLowerCase();
-      if (ext === 'xmind') {
-        importXmind(file).then(n => { added += n; done++; finish(); })
-          .catch(err => { failed.push(file.name); lastError = err.message; done++; finish(); });
-        return;
-      }
+  function readFileSmart(file) {
+    return new Promise((resolve, reject) => {
       const reader = new FileReader();
+      reader.onerror = () => reject(new Error('读取文件失败'));
       reader.onload = () => {
-        try {
-          if (ext === 'json') added += importJsonData(reader.result);
-          else if (['md', 'markdown', 'txt', 'text'].includes(ext)) added += importTextData(file.name, reader.result);
-          else failed.push(file.name);
-        } catch (e) { failed.push(file.name); }
-        done++; finish();
+        const buf = reader.result;
+        let text = new TextDecoder('utf-8').decode(buf);
+        if (text.indexOf('\uFFFD') >= 0) {
+          try { text = new TextDecoder('gb18030').decode(buf); } catch (e) {}
+        }
+        resolve(text.replace(/^\uFEFF/, ''));
       };
-      reader.onerror = () => { failed.push(file.name); done++; finish(); };
-      reader.readAsText(file, 'utf-8');
+      reader.readAsArrayBuffer(file);
     });
+  }
+  function noteSig(n) { return String(n.title || '').trim() + '\n' + String(n.content || '').trim(); }
+  async function importFiles(files, opts) {
+    opts = opts || {};
+    const list = Array.from(files || []);
+    if (!list.length) return { added: 0, results: [] };
+    if (opts.replaceAll) { notes = []; images = {}; }
+    const beforeIds = new Set(notes.map(n => n.id));
+    const beforeSigs = new Set(notes.map(noteSig));
+    const results = [];
+    for (const file of list) {
+      try {
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        let added = 0;
+        if (ext === 'xmind') added = await importXmind(file);
+        else if (ext === 'json') added = importJsonData(await readFileSmart(file));
+        else if (['md', 'markdown', 'txt', 'text'].includes(ext)) added = importTextData(file.name, await readFileSmart(file));
+        else throw new Error('不支持的格式');
+        results.push({ name: file.name, added, ok: true });
+      } catch (err) {
+        results.push({ name: file.name, added: 0, ok: false, error: err && err.message ? err.message : '解析失败' });
+      }
+    }
+    if (opts.skipDup) {
+      const seen = new Set(beforeSigs), kept = [];
+      notes.forEach(n => {
+        if (!beforeIds.has(n.id)) {
+          const s = noteSig(n);
+          if (seen.has(s)) return;
+          seen.add(s);
+        }
+        kept.push(n);
+      });
+      notes = kept;
+    }
+    let added = notes.length - beforeIds.size;
+    if (added < 0) added = results.reduce((a, r) => a + r.added, 0);
+    migrateInlineImages();
+    ui.activeId = (notes.find(n => !beforeIds.has(n.id)) || notes[0] || {}).id || null;
+    persist(); saveUI(); renderAll();
+    return { added, results };
+  }
+  async function runImport(files) {
+    const log = $('importLog');
+    log.innerHTML = '<div class="import-loading">正在导入…</div>';
+    const res = await importFiles(files, importOpts());
+    log.innerHTML = '';
+    res.results.forEach(r => {
+      const d = document.createElement('div');
+      d.className = 'import-row ' + (r.ok ? 'ok' : 'err');
+      d.innerHTML = (r.ok ? '<span>✓</span> ' : '<span>✕</span> ') + escapeHtml(r.name) +
+        ' <em>' + (r.ok ? '导入 ' + r.added + ' 条' : escapeHtml(r.error)) + '</em>';
+      log.appendChild(d);
+    });
+    const sum = document.createElement('div');
+    sum.className = 'import-summary';
+    sum.textContent = '共导入 ' + res.added + ' 条笔记（' + res.results.length + ' 个文件）';
+    log.appendChild(sum);
+    showToast(res.added ? '已导入 ' + res.added + ' 条笔记' : '没有导入新笔记');
   }
   /* ---------- Image Editor ---------- */
   let imgOrig = null, cropDrag = null, cropScale = 80;
@@ -1915,11 +2160,13 @@
   function commitImage() {
     if (!imgOrig) return;
     const img = imgOrig, box = $('cropBox');
-    const kx = img.naturalWidth / img.clientWidth, ky = img.naturalHeight / img.clientHeight;
+    const cw = img.clientWidth || img.naturalWidth, ch = img.clientHeight || img.naturalHeight;
+    const kx = img.naturalWidth / cw, ky = img.naturalHeight / ch;
     const sx = (parseFloat(box.style.left) || 0) * kx;
     const sy = (parseFloat(box.style.top) || 0) * ky;
-    const sw = (parseFloat(box.style.width) || img.clientWidth) * kx;
-    const sh = (parseFloat(box.style.height) || img.clientHeight) * ky;
+    const sw = (parseFloat(box.style.width) || cw) * kx;
+    const sh = (parseFloat(box.style.height) || ch) * ky;
+    if (!(sw > 0 && sh > 0 && isFinite(sw) && isFinite(sh))) return;
     const s = Math.min(1, 1200 / Math.max(sw, sh));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(sw * s));
@@ -1930,7 +2177,6 @@
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
     insertImage(canvas.toDataURL('image/jpeg', 0.82), cropScale);
     closeImgModal();
-    showToast('图片已插入，切换「预览」可查看裁剪与缩放效果');
   }
 
   /* ---------- XMind ---------- */
@@ -2083,6 +2329,13 @@
     if (n <= 10) return n === 10 ? '十' : (d[n] || String(n));
     if (n < 20) return '十' + (d[n - 10] || '');
     if (n < 100) return d[Math.floor(n / 10)] + '十' + (n % 10 ? d[n % 10] : '');
+    if (n < 1000) {
+      const b = Math.floor(n / 100), r = n % 100;
+      const tail = !r ? '' : (r < 10 ? '零' + d[r]
+        : (r < 20 ? '一十' + (r % 10 ? d[r % 10] : '')
+        : d[Math.floor(r / 10)] + '十' + (r % 10 ? d[r % 10] : '')));
+      return d[b] + '百' + tail;
+    }
     return String(n);
   }
   const XMIND_NUM_RE = /^(?:\d{1,2}(?:\.\d{1,2})*(?:\s*[.、)）]|\s+)|\d{1,2}(?:\.\d{1,2})*\s*$|[（(]\d{1,2}(?:\.\d{1,2})*[)）]|[一二三四五六七八九十]{1,3}(?:\s*[、.]|\s+)|[一二三四五六七八九十]{1,3}\s*$|[（(][一二三四五六七八九十]{1,3}[)）])\s*/;
@@ -2277,6 +2530,16 @@
     document.documentElement.dataset.theme = ui.theme;
     $('btnTheme').title = ui.theme === 'dark' ? '切换为浅色主题' : '切换为深色主题';
   }
+  function applyNav() {
+    const collapsed = !!ui.navCollapsed;
+    const app = document.querySelector('.app');
+    if (app) app.classList.toggle('nav-collapsed', collapsed);
+    const btn = $('btnMenu');
+    if (btn) {
+      btn.title = collapsed ? '展开左侧导航' : '收起左侧导航';
+      btn.classList.toggle('nav-active', collapsed);
+    }
+  }
 
   /* ---------- Bind ---------- */
   $('btnNew').onclick = createNote;
@@ -2329,20 +2592,56 @@
     wrap.remove();
     syncParts();
   });
-  $('partsEditor').addEventListener('click', e => {
-    const imgBtn = e.target.closest('[data-img-act]');
-    if (imgBtn) {
-      const wrap = imgBtn.closest('.part-img'), id = wrap.dataset.img, im = images[id];
+  let imgResizeDrag = null;
+  document.addEventListener('mousedown', e => {
+    const handle = e.target.closest && e.target.closest('.img-resize');
+    if (!handle) return;
+    const wrap = handle.closest('.img-wrap');
+    const img = wrap && wrap.querySelector('img');
+    if (!wrap || !img) return;
+    const ce = wrap.closest('[contenteditable="true"]');
+    imgResizeDrag = {
+      wrap, img, x0: e.clientX,
+      w0: parseFloat(img.style.width) || 80,
+      parentW: (ce && ce.clientWidth) || wrap.parentElement.clientWidth || 600
+    };
+    e.preventDefault(); e.stopPropagation();
+  });
+  document.addEventListener('mousemove', e => {
+    if (!imgResizeDrag) return;
+    const d = imgResizeDrag;
+    const p = Math.min(100, Math.max(20, Math.round(d.w0 + (e.clientX - d.x0) / Math.max(1, d.parentW) * 100)));
+    d.img.style.width = p + '%';
+    d.wrap.dataset.previewW = p;
+  });
+  document.addEventListener('mouseup', () => {
+    if (!imgResizeDrag) return;
+    const d = imgResizeDrag; imgResizeDrag = null;
+    const im = images[d.wrap.dataset.img];
+    if (im && d.wrap.dataset.previewW) {
+      im.w = Number(d.wrap.dataset.previewW);
+      syncParts(); persist();
+    }
+  });
+  document.addEventListener('click', e => {
+    const imgBtn = e.target.closest && e.target.closest('[data-img-act]');
+    if (imgBtn && imgBtn.dataset.imgAct !== 'resize') {
+      e.preventDefault(); e.stopPropagation();
+      const wrap = imgBtn.closest('.img-wrap') || imgBtn.closest('.part-img');
+      if (!wrap) return;
+      const id = wrap.dataset.img, im = images[id];
       if (!im) return;
       const act = imgBtn.dataset.imgAct;
       if (act === 'del') { delete images[id]; wrap.remove(); }
       else if (act === 'small' || act === 'big') {
         im.w = Math.min(100, Math.max(20, (im.w || 80) + (act === 'big' ? 10 : -10)));
-        wrap.querySelector('img').style.width = im.w + '%';
+        const img = wrap.querySelector('img');
+        if (img) img.style.width = im.w + '%';
       }
       syncParts(); persist();
-      return;
     }
+  });
+  $('partsEditor').addEventListener('click', e => {
     const btn = e.target.closest('[data-act]');
     if (!btn) return;
     const card = btn.closest('.part-card'), box = $('partsEditor');
@@ -2399,10 +2698,51 @@
     if (!e.target.closest('.foot-pop-wrap')) $('exportPop').classList.remove('show');
   });
   $('btnExportMd').onclick = exportMd;
-  $('btnImport').onclick = () => $('fileImport').click();
-  $('fileImport').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
+  const importModalEl = $('importModal'), importDropEl = $('importDrop');
+  const importOpts = () => ({
+    skipDup: $('optSkipDup').checked,
+    replaceAll: $('optReplace').checked
+  });
+  const closeImportModal = () => importModalEl.classList.remove('show');
+  $('btnImport').onclick = () => { $('importLog').innerHTML = ''; importModalEl.classList.add('show'); };
+  $('importClose').onclick = closeImportModal;
+  $('importOk').onclick = closeImportModal;
+  importModalEl.addEventListener('click', e => { if (e.target === importModalEl) closeImportModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeImportModal(); });
+  $('btnPickImport').onclick = () => $('fileImport').click();
+  $('fileImport').onchange = e => { const fs = e.target.files; if (fs && fs.length) runImport(fs); e.target.value = ''; };
+  const importable = file => /\.(md|markdown|txt|text|json|xmind)$/i.test(file.name || '');
+  ['dragenter', 'dragover'].forEach(type => {
+    importModalEl.addEventListener(type, e => { e.preventDefault(); importDropEl.classList.add('drag-over'); });
+  });
+  ['dragleave', 'drop'].forEach(type => {
+    importModalEl.addEventListener(type, e => { e.preventDefault(); importDropEl.classList.remove('drag-over'); });
+  });
+  importModalEl.addEventListener('drop', e => {
+    const fs = e.dataTransfer && e.dataTransfer.files;
+    if (fs && fs.length) runImport(fs);
+  });
+  document.addEventListener('dragover', e => {
+    if (importModalEl.classList.contains('show') || $('imgModal').classList.contains('show')) return;
+    if (e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') >= 0) e.preventDefault();
+  });
+  document.addEventListener('drop', e => {
+    if (importModalEl.classList.contains('show') || $('imgModal').classList.contains('show')) return;
+    const fs = e.dataTransfer && e.dataTransfer.files;
+    if (!fs || !fs.length) return;
+    const good = Array.from(fs).filter(importable);
+    if (good.length) { e.preventDefault(); $('importLog').innerHTML = ''; importModalEl.classList.add('show'); runImport(good); }
+  });
   $('btnTheme').onclick = () => { ui.theme = ui.theme === 'dark' ? 'light' : 'dark'; applyTheme(); saveUI(); };
-  $('btnMenu').onclick = () => { $('sidebar').classList.add('open'); $('backdrop').classList.add('show'); };
+  $('btnMenu').onclick = () => {
+    if (window.matchMedia && window.matchMedia('(max-width: 760px)').matches) {
+      const open = $('sidebar').classList.toggle('open');
+      $('backdrop').classList.toggle('show', open);
+    } else {
+      ui.navCollapsed = !ui.navCollapsed;
+      applyNav(); saveUI();
+    }
+  };
   $('backdrop').onclick = () => { $('sidebar').classList.remove('open'); $('backdrop').classList.remove('show'); };
 
   $('formatBar').querySelectorAll('[data-fmt]').forEach(btn => {
@@ -2445,6 +2785,16 @@
   });
 
   /* 图片弹窗与裁剪 */
+  $('btnDevLog').onclick = () => $('devLogModal').classList.add('show');
+  $('devLogClose').onclick = () => $('devLogModal').classList.remove('show');
+  $('devLogOk').onclick = () => $('devLogModal').classList.remove('show');
+  $('devLogModal').addEventListener('click', e => { if (e.target === $('devLogModal')) $('devLogModal').classList.remove('show'); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('devLogModal').classList.remove('show'); });
+  $('btnHelp').onclick = () => $('helpModal').classList.add('show');
+  $('helpClose').onclick = () => $('helpModal').classList.remove('show');
+  $('helpOk').onclick = () => $('helpModal').classList.remove('show');
+  $('helpModal').addEventListener('click', e => { if (e.target === $('helpModal')) $('helpModal').classList.remove('show'); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') $('helpModal').classList.remove('show'); });
   $('btnImage').onclick = openImgModal;
   $('imgClose').onclick = closeImgModal;
   $('imgCancel').onclick = closeImgModal;
@@ -2455,6 +2805,36 @@
   $('btnResetCrop').onclick = resetCropBox;
   $('imgScale').oninput = e => { cropScale = Number(e.target.value); $('imgScaleVal').textContent = cropScale + '%'; };
   $('imgInsert').onclick = commitImage;
+  function pickImageFile(file) {
+    if (!file || !/^image\//.test(file.type || '')) { showToast('请拖入或粘贴图片文件'); return; }
+    loadImageForCrop(file);
+  }
+  const imgModalEl = $('imgModal'), imgDialogEl = imgModalEl.querySelector('.modal');
+  ['dragenter', 'dragover'].forEach(type => {
+    imgModalEl.addEventListener(type, e => { e.preventDefault(); imgDialogEl.classList.add('drag-over'); });
+  });
+  ['dragleave', 'drop'].forEach(type => {
+    imgModalEl.addEventListener(type, e => {
+      e.preventDefault();
+      if (type === 'dragleave' && imgModalEl.contains(e.relatedTarget)) return;
+      imgDialogEl.classList.remove('drag-over');
+    });
+  });
+  imgModalEl.addEventListener('drop', e => {
+    const files = e.dataTransfer && e.dataTransfer.files;
+    if (files && files[0]) pickImageFile(files[0]);
+  });
+  document.addEventListener('paste', e => {
+    if (!imgModalEl.classList.contains('show')) return;
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (const it of items) {
+      if (it.type && it.type.indexOf('image/') === 0) {
+        const file = it.getAsFile();
+        if (file) { e.preventDefault(); pickImageFile(file); break; }
+      }
+    }
+  });
   $('cropBox').addEventListener('mousedown', e => {
     const box = $('cropBox');
     cropDrag = {
@@ -2495,16 +2875,24 @@
     const mod = e.ctrlKey || e.metaKey;
     if (!mod) return;
     const k = e.key.toLowerCase();
-    if (k === 's') { e.preventDefault(); if (activeNote()) { flushSave(); showToast('已保存'); } }
+    if (k === 's') { e.preventDefault(); if (activeNote()) saveNow(); }
     else if (k === 'n') { e.preventDefault(); createNote(); }
-    else if (k === 'k') { e.preventDefault(); $('sidebar').classList.add('open'); $('search').focus(); }
+    else if (k === 'k') {
+      e.preventDefault();
+      if (ui.navCollapsed) { ui.navCollapsed = false; applyNav(); saveUI(); }
+      $('sidebar').classList.add('open'); $('backdrop').classList.add('show');
+      $('search').focus();
+    }
   });
-  window.addEventListener('beforeunload', () => { if (saveTimer) flushSave(); });
+  window.addEventListener('beforeunload', () => flushSave());
+  window.addEventListener('pagehide', () => flushSave());
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
 
   /* ---------- Init ---------- */
   if (!Array.isArray(notes)) notes = [];
   if (!notes.some(n => n.id === ui.activeId)) ui.activeId = (sortedNotes()[0] || {}).id || null;
   applyTheme();
+  applyNav();
   renderAll();
   setSaveState(false);
 })();

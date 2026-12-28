@@ -1011,9 +1011,6 @@
     });
     if (changed) persist();
   }
-  migrateInlineImages();
-  repairNotesFences();
-  normalizeNotesNumbers();
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   }
@@ -3107,6 +3104,10 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
 
   /* ---------- Init ---------- */
+  /* 必须在所有 const 常量（FENCE_RE / HEADING_NUM_RE 等）初始化之后再跑存量迁移 */
+  migrateInlineImages();
+  repairNotesFences();
+  normalizeNotesNumbers();
   if (!Array.isArray(notes)) notes = [];
   if (!notes.some(n => n.id === ui.activeId)) ui.activeId = (sortedNotes()[0] || {}).id || null;
   applyTheme();

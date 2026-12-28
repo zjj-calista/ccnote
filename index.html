@@ -409,12 +409,30 @@
   .preview { display: none; padding-top: 20px; font-size: 15px; line-height: 1.85; }
   .preview.show { display: block; }
   .preview h1,.preview h2,.preview h3,.preview h4,
-  .rich-body h1,.rich-body h2,.rich-body h3,.rich-body h4 { line-height: 1.35; margin: 1.35em 0 .45em; font-weight: 700; }
-  .preview h1,.rich-body h1 { font-size: 26px; font-weight: 800; }
-  .preview h2,.rich-body h2 { font-size: 21px; }
-  .preview h3,.rich-body h3 { font-size: 17.5px; }
-  .preview h4,.rich-body h4 { font-size: 15.5px; }
-  .preview ol,.rich-body ol { list-style-type: decimal; padding-left: 28px; }
+  .rich-body h1,.rich-body h2,.rich-body h3,.rich-body h4,
+  #printArea h1,#printArea h2,#printArea h3,#printArea h4 { line-height: 1.35; margin: 1.35em 0 .45em; font-weight: 700; }
+  .preview h1,.rich-body h1,#printArea h1 { font-size: 26px; font-weight: 800; }
+  .preview h2,.rich-body h2,#printArea h2 { font-size: 21px; }
+  .preview h3,.rich-body h3,#printArea h3 { font-size: 17.5px; }
+  .preview h4,.rich-body h4,#printArea h4 { font-size: 15.5px; }
+  /* 层级编号由结构自动生成，不属于正文文字，避免重新打开后重复或错位 */
+  .preview h1::before,.preview h2::before,.preview h3::before,.preview h4::before,
+  .rich-body h1::before,.rich-body h2::before,.rich-body h3::before,.rich-body h4::before,
+  #printArea h1::before,#printArea h2::before,#printArea h3::before,#printArea h4::before {
+    content: attr(data-num); white-space: pre; font-weight: inherit; color: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+  .preview ol,.rich-body ol,#printArea ol { list-style-type: decimal; padding-left: 28px; }
+  .preview ol[data-num-style="paren-cn"],.rich-body ol[data-num-style="paren-cn"],#printArea ol[data-num-style="paren-cn"],
+  .preview ol[data-num-style="paren"],.rich-body ol[data-num-style="paren"],#printArea ol[data-num-style="paren"],
+  .preview ol[data-num-style="indent"],.rich-body ol[data-num-style="indent"],#printArea ol[data-num-style="indent"] { list-style: none; }
+  .preview ol[data-num-style="paren-cn"] > li,.rich-body ol[data-num-style="paren-cn"] > li,#printArea ol[data-num-style="paren-cn"] > li { counter-increment: cnlist; }
+  .preview ol[data-num-style="paren-cn"],.rich-body ol[data-num-style="paren-cn"],#printArea ol[data-num-style="paren-cn"] { counter-reset: cnlist; }
+  .preview ol[data-num-style="paren-cn"] > li::before,.rich-body ol[data-num-style="paren-cn"] > li::before,#printArea ol[data-num-style="paren-cn"] > li::before { content: '（' counter(cnlist, cjk-ideographic) '）'; }
+  .preview ol[data-num-style="paren"] > li,.rich-body ol[data-num-style="paren"] > li,#printArea ol[data-num-style="paren"] > li { counter-increment: arlist; }
+  .preview ol[data-num-style="paren"],.rich-body ol[data-num-style="paren"],#printArea ol[data-num-style="paren"] { counter-reset: arlist; }
+  .preview ol[data-num-style="paren"] > li::before,.rich-body ol[data-num-style="paren"] > li::before,#printArea ol[data-num-style="paren"] > li::before { content: '（' counter(arlist) '）'; }
+  .preview ol[data-num-style="indent"] > li::before,.rich-body ol[data-num-style="indent"] > li::before,#printArea ol[data-num-style="indent"] > li::before { content: '· '; color: var(--text-muted); }
   .fmt-pop button[data-h="1"] { font-size: 16px; font-weight: 700; }
   .fmt-pop button[data-h="2"] { font-size: 14.5px; font-weight: 700; }
   .fmt-pop button[data-h="3"] { font-size: 13.5px; }
@@ -838,7 +856,7 @@
 <tr><td>H ▾</td><td>设为标题1 ~ 标题4；光标在标题里点「清除标题」就变回正文</td></tr>
 <tr><td>A ▾</td><td>改文字颜色，也可以点「清除颜色」还原</td></tr>
 <tr><td>B</td><td>加粗 / 取消加粗</td></tr>
-<tr><td>编号</td><td>给选中的每一行按顺序加上 1. 2. 3.</td></tr>
+<tr><td>编号</td><td>给选中的每一行按顺序自动编号，跟随上级标题层级（一、→（一）→ 1. →（1）），增删、移动后重新打开也不会乱</td></tr>
 </table></section>
 <section class="help-card" id="help_part"><h2>把笔记分成几部分</h2><p>长笔记可以分成一个个 Part，按章节写更清楚。</p>
 <ol class="help-steps">
@@ -946,7 +964,56 @@
       return im ? '![图片](' + im.src + '){w=' + (im.w || 80) + '}' : '';
     });
   }
+  function repairCodeFences(content) {
+    const src = String(content || '').replace(/\r\n?/g, '\n');
+    const lines = src.split('\n');
+    const out = [];
+    let inCode = false, codeBuf = [], codeLang = '', changed = false;
+    const isBoundary = s => /^\[\[(?:part:|between)\]\]\s*$/.test(s.trim()) || /^##\s+部分\d+\s*$/.test(s.trim());
+    const flushCode = () => {
+      if (isMisplacedCodeText(codeBuf.join('\n'))) {
+        codeBuf.forEach(l => out.push(l));
+        changed = true;
+      } else if (codeBuf.length || !changed) {
+        out.push('```' + codeLang);
+        codeBuf.forEach(l => out.push(l));
+        out.push('```');
+      }
+      codeBuf = []; codeLang = ''; inCode = false;
+    };
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (isBoundary(line)) {
+        if (inCode) flushCode();
+        out.push(raw);
+        continue;
+      }
+      const hf = line.match(HFENCE_RE), fm = line.match(FENCE_RE);
+      if (inCode) {
+        if (fm || hf) { flushCode(); if (hf) changed = true; }
+        else codeBuf.push(raw);
+        continue;
+      }
+      if (hf) { inCode = true; codeLang = hf[1] || ''; changed = true; continue; }
+      if (fm) { inCode = true; codeLang = fm[1] || ''; continue; }
+      const dup = raw.match(/^(#{1,4})\s+(#{1,4}\s+.*)$/);
+      if (dup) { out.push(dup[2]); changed = true; continue; }
+      out.push(raw);
+    }
+    if (inCode) flushCode();
+    return changed ? out.join('\n') : content;
+  }
+  function repairNotesFences() {
+    let changed = false;
+    notes.forEach(n => {
+      const r = repairCodeFences(n.content || '');
+      if (r !== n.content) { n.content = r; changed = true; }
+    });
+    if (changed) persist();
+  }
   migrateInlineImages();
+  repairNotesFences();
+  normalizeNotesNumbers();
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   }
@@ -1431,9 +1498,18 @@
       '<span class="img-resize" data-img-act="resize" title="拖动调整大小"></span>' +
       '</span>\u200b';
   }
+  const FENCE_RE = /^```([a-zA-Z0-9+#_.-]*)\s*$/;
+  const HFENCE_RE = /^#{1,4}\s+```([a-zA-Z0-9+#_.-]*)\s*$/;
+  const looksLikeRealCode = s =>
+    /[=;{}]|=>|\b(?:def|class|import|from|function|const|let|var|return|print|echo|SELECT|INSERT|CREATE|package|#include)\b/i.test(s) ||
+    /[A-Za-z_$][\w$]*\s*\([^)]*\)/.test(s);
+  const isMisplacedCodeText = t =>
+    /[\u4e00-\u9fa5]/.test(t) && !looksLikeRealCode(t) &&
+    (/^#{1,4}\s+/m.test(t) || /^\d+[.、)）]\s+/m.test(t) || /^[一二三四五六七八九十]+、/m.test(t));
   function renderInlineMd(escaped, editable) {
     const lines = escaped.split('\n');
-    let out = '', inCode = false, listType = '', afterCode = false;
+    let out = '', inCode = false, listType = '', listStyle = '', afterCode = false;
+    let codeBuf = [], codeLang = '', hNums = [0, 0, 0, 0], curLevel = 0;
     const inline = s => s
       .replace(/\{\{c:(#[0-9a-fA-F]{6})\|([^}]*)\}\}/g, '<span style="color:$1">$2</span>')
       .replace(/`([^`]+)`/g, '<code>$1</code>')
@@ -1441,31 +1517,25 @@
       .replace(/\*([^*]+)\*/g, '<em>$1</em>')
       .replace(/~~([^~]+)~~/g, '<del>$1</del>')
       .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-    const closeList = () => { if (listType) { out += '</' + listType + '>'; listType = ''; } };
-    const openList = type => { if (listType !== type) { closeList(); out += '<' + type + '>'; listType = type; } };
+    const closeList = () => { if (listType) { out += '</' + listType + '>'; listType = ''; listStyle = ''; } };
+    const openList = (type, style) => {
+      if (listType !== type || (type === 'ol' && listStyle !== style)) {
+        closeList();
+        out += '<' + type + (type === 'ol' && style && style !== 'decimal' ? ' data-num-style="' + style + '"' : '') + '>';
+        listType = type; listStyle = type === 'ol' ? style : '';
+      }
+    };
     const li = (type, raw, text) => {
-      openList(type);
+      openList(type, type === 'ol' ? listStyleFor(curLevel) : '');
       const indent = Math.min(6, Math.floor((raw.match(/^\s*/)[0].length) / 2));
       out += '<li' + (indent ? ' style="margin-left:' + (indent * 18) + 'px"' : '') + '>' + inline(text) + '</li>';
     };
-    for (const raw of lines) {
+    const renderLine = raw => {
       const line = raw.trim();
-      if (/^```/.test(line)) {
-        closeList();
-        if (!inCode) {
-          const lm = line.match(/^```([a-zA-Z0-9+#_.-]*)/);
-          const lang = lm ? lm[1] : '';
-          out += '<div class="code-block" data-lang="' + lang + '">' +
-            codeHeadHtml(lang, !!editable) + '<pre><code>';
-          inCode = true;
-        } else { out += '</code></pre></div>'; inCode = false; afterCode = true; }
-        continue;
-      }
-      if (inCode) { out += raw + '\n'; continue; }
       if (!line) {
         closeList();
         if (afterCode && editable) { out += '<p><br></p>'; afterCode = false; }
-        continue;
+        return;
       }
       afterCode = false;
       let m;
@@ -1473,23 +1543,59 @@
         closeList();
         const im = images[m[1]];
         if (im) out += imageHtml(m[1], im.src, im.w || 80, !!editable);
-        continue;
+        return;
       }
       if ((m = line.match(/^!\[([^\]]*)\]\((data:image\/[^)]+)\)(\{w=(\d+)\})?$/))) {
         closeList();
         out += imageHtml('', m[2], m[4] || 80, !!editable);
-        continue;
+        return;
       }
-      if ((m = line.match(/^(#{1,4})\s+(.*)$/))) { closeList(); out += '<h' + m[1].length + '>' + inline(m[2]) + '</h' + m[1].length + '>'; continue; }
-      if (/^---+$/.test(line)) { closeList(); out += '<hr>'; continue; }
-      if ((m = line.match(/^>\s?(.*)$/))) { closeList(); out += '<blockquote>' + inline(m[1]) + '</blockquote>'; continue; }
-      if ((m = line.match(/^[-*+]\s+(.*)$/))) { li('ul', raw, m[1]); continue; }
-      if ((m = line.match(/^\d+\.\s+(.*)$/))) { li('ol', raw, m[1]); continue; }
+      if ((m = line.match(/^(#{1,4})\s+(.*)$/))) {
+        closeList();
+        const lv = m[1].length;
+        hNums[lv - 1]++;
+        for (let j = lv; j < 4; j++) hNums[j] = 0;
+        curLevel = lv;
+        const label = numLabel(lv, hNums[lv - 1]);
+        out += '<h' + lv + (label ? ' data-num="' + escapeHtml(label) + '"' : '') + '>' + inline(stripHeadingText(m[2])) + '</h' + lv + '>';
+        return;
+      }
+      if (/^---+$/.test(line)) { closeList(); out += '<hr>'; return; }
+      if ((m = line.match(/^>\s?(.*)$/))) { closeList(); out += '<blockquote>' + inline(m[1]) + '</blockquote>'; return; }
+      if ((m = line.match(/^[-*+]\s+(.*)$/))) { li('ul', raw, m[1]); return; }
+      if ((m = line.match(/^\d+\.\s+(.*)$/)) || (m = line.match(/^\d+、\s+(.*)$/))) { li('ol', raw, m[1]); return; }
       closeList();
       out += '<p>' + inline(raw) + '</p>';
+    };
+    // 容错：若围栏里其实是被吞进来的中文标题/正文（无代码特征），按正文渲染，避免错位代码块
+    const isMisplacedBlock = () => isMisplacedCodeText(codeBuf.join('\n'));
+    const flushCode = () => {
+      if (isMisplacedBlock()) codeBuf.forEach(renderLine);
+      else {
+        out += '<div class="code-block" data-lang="' + codeLang + '">' +
+          codeHeadHtml(codeLang, !!editable) + '<pre><code>' + codeBuf.join('\n') + '</code></pre></div>';
+        afterCode = true;
+      }
+      codeBuf = []; codeLang = ''; inCode = false;
+    };
+    for (const raw of lines) {
+      const line = raw.trim();
+      const fm = line.match(FENCE_RE), hf = line.match(HFENCE_RE);
+      if (inCode) {
+        if (fm || hf) { closeList(); flushCode(); }
+        else codeBuf.push(raw);
+        continue;
+      }
+      if (fm || hf) {
+        closeList();
+        inCode = true;
+        codeLang = (hf || fm)[1] || '';
+        continue;
+      }
+      renderLine(raw);
     }
     closeList();
-    if (inCode) out += '</code></pre></div>';
+    if (inCode) flushCode();
     else if (afterCode && editable) out += '<p><br></p>';
     return out;
   }
@@ -1631,8 +1737,32 @@
     syncParts();
   }
   function applyParagraphNumbers() {
-    ensureSelection('列表项');
-    exec('insertOrderedList');
+    let ta = currentTA();
+    if (!ta || !ta.isContentEditable) return;
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || !ta.contains(sel.getRangeAt(0).startContainer)) {
+      ensureSelection('列表项');
+      ta = currentTA();
+    }
+    const v = editableToText(ta);
+    let start = caretOffset(ta, false), end = caretOffset(ta, true);
+    if (start === end) {
+      const ls = v.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+      let le = v.indexOf('\n', end);
+      if (le < 0) le = v.length;
+      start = ls; end = le;
+    }
+    const block = v.slice(start, end) || '列表项';
+    const lines = block.split('\n').map(l => '1. ' + stripHeadingNum(l.replace(/^\s*>\s*/, '')));
+    const numbered = lines.join('\n');
+    const next = v.slice(0, start) + numbered + v.slice(end);
+    ta.innerHTML = renderInlineMd(escapeHtml(next), true);
+    activeTA = ta;
+    const tmp = document.createElement('div');
+    tmp.innerHTML = renderInlineMd(escapeHtml(v.slice(0, start)), true);
+    const domLen = lines.reduce((s, l) => s + Math.max(0, l.length - 3), 0);
+    setCaretAtTextOffset(ta, editableToText(tmp).length + domLen);
+    syncParts();
   }
   function insertImage(dataUrl, scale) {
     const id = uid();
@@ -1870,7 +2000,7 @@
     splitParts(expandImages(n.content)).forEach(p => {
       const body = p.body.join('\n');
       if (p.isSection && (!isAutoPartTitle(p.title) || !body.trim())) addP(p.title, 'Heading2', p.color);
-      let inCode = false, codeLines = [], num = 0;
+      let inCode = false, codeLines = [], num = 0, hNums = [0, 0, 0, 0], curLevel = 0;
       const flushCode = () => {
         if (!codeLines.length) return;
         codeLines.forEach(l => addP(l || ' ', 'Code'));
@@ -1886,11 +2016,25 @@
         if ((m = line.match(/^!\[([^\]]*)\]\(data:image\/(jpeg|png|gif|webp);base64,([^)]+)\)(\{w=(\d+)\})?$/))) {
           addImage(m[2], m[3], m[5]); return;
         }
-        if ((m = line.match(/^(#{1,4})\s+(.*)$/))) { addRuns(m[2], 'Heading' + m[1].length); return; }
+        if ((m = line.match(/^(#{1,4})\s+(.*)$/))) {
+          const lv = m[1].length;
+          hNums[lv - 1]++;
+          for (let j = lv; j < 4; j++) hNums[j] = 0;
+          curLevel = lv;
+          addRuns(numLabel(lv, hNums[lv - 1]) + stripHeadingText(m[2]), 'Heading' + lv);
+          return;
+        }
         if (/^---+$/.test(line)) { addP('────────────'); return; }
         if ((m = line.match(/^>\s?(.*)$/))) { addRuns('「' + m[1] + '」'); return; }
         if ((m = line.match(/^[-*+]\s+(.*)$/))) { addRuns('· ' + m[1]); return; }
-        if ((m = line.match(/^\d+\.\s+(.*)$/))) { num++; addRuns(num + '. ' + m[1]); return; }
+        if ((m = line.match(/^\d+\.\s+(.*)$/)) || (m = line.match(/^\d+、\s+(.*)$/))) {
+          num++;
+          const style = listStyleFor(curLevel);
+          const prefix = style === 'paren-cn' ? '（' + cnNum(num) + '）'
+            : style === 'paren' ? '（' + num + '）'
+            : style === 'indent' ? '  · ' : num + '. ';
+          addRuns(prefix + m[1]); return;
+        }
         num = 0;
         addRuns(raw);
       });
@@ -2079,6 +2223,8 @@
     let added = notes.length - beforeIds.size;
     if (added < 0) added = results.reduce((a, r) => a + r.added, 0);
     migrateInlineImages();
+    repairNotesFences();
+    normalizeNotesNumbers();
     ui.activeId = (notes.find(n => !beforeIds.has(n.id)) || notes[0] || {}).id || null;
     persist(); saveUI(); renderAll();
     return { added, results };
@@ -2254,33 +2400,40 @@
     const t = String(text || '').replace(/\s+$/, '');
     return '```' + detectCodeLang(t) + '\n' + t + '\n```';
   }
-  /* XMind 文本块：保留已有围栏，或把代码自动包进代码块；普通说明行保持引用样式 */
+  /* XMind 文本块：保留已有围栏，或把代码自动包进代码块；编号行转为可自动重排的有序列表，普通说明行保持引用样式 */
   function formatXmindText(text, indent) {
     const t = String(text || '').replace(/\r\n?/g, '\n').trim();
     if (!t) return [];
     const lines = t.split('\n');
-    const hasFence = lines.some(l => /^```/.test(l.trim()));
+    const noteLine = l => {
+      const m = l.trim().match(/^(\d{1,3})[.、)）]\s+(.+)$/);
+      return m ? (indent + m[1] + '. ' + m[2]) : (indent + '> ' + l);
+    };
+    const hasFence = lines.some(l => FENCE_RE.test(l.trim()) || HFENCE_RE.test(l.trim()));
     if (hasFence) {
       const out = [], buf = [];
       const flushPlain = () => {
         if (!buf.length) return;
-        buf.forEach(l => out.push(indent + '> ' + l));
+        buf.forEach(l => out.push(noteLine(l)));
         buf.length = 0;
       };
       let inCode = false;
       lines.forEach(l => {
-        if (/^```/.test(l.trim())) {
+        const s = l.trim();
+        const fm = s.match(FENCE_RE), hf = s.match(HFENCE_RE);
+        if (fm || hf) {
           flushPlain();
-          inCode = !inCode;
-          out.push(l.replace(/\s+$/, ''));
+          if (inCode) { out.push('```'); inCode = false; }
+          else { out.push('```' + ((hf || fm)[1] || '')); inCode = true; }
         } else if (inCode) out.push(l.replace(/\s+$/, ''));
         else buf.push(l);
       });
       flushPlain();
+      if (inCode) out.push('```');
       return out;
     }
     if (looksLikeCode(t) || looksLikeCodeLine(t)) return wrapCode(t).split('\n');
-    return lines.map(l => indent + '> ' + l);
+    return lines.map(noteLine);
   }
   const XMIND_RED = '#e11d48';
   function isRedColorString(s) {
@@ -2319,7 +2472,7 @@
     return !!(t.styleId && redMap[t.styleId]);
   }
   function xmindTopicTitleText(title, red) {
-    const t = String(title || '').trim();
+    const t = String(title || '').trim().replace(/^(?:#{1,6}\s+)+/, '').replace(/```/g, '');
     if (!t) return '';
     return red ? '{{c:' + XMIND_RED + '|' + t + '}}' : t;
   }
@@ -2351,6 +2504,72 @@
     }
     return changed ? s : raw;
   }
+  /* 层级编号：一、 / （一） / 1. / （1），由标题层级实时计算，不写入正文 */
+  const HEADING_NUM_RE = /^(?:[（(][一二三四五六七八九十百零\d]{1,4}[)）]|[一二三四五六七八九十百零]{1,4}\s*[、.]|\d{1,3}\s*[.、)）])(?!\d)\s*/;
+  function stripHeadingNum(t) {
+    const raw = String(t || '').trim();
+    let s = raw;
+    for (let i = 0; i < 2; i++) {
+      const m = s.match(HEADING_NUM_RE);
+      if (!m) break;
+      s = s.slice(m[0].length).trim();
+    }
+    return s || raw;
+  }
+  function stripHeadingText(t) {
+    const s = String(t || '');
+    const cm = s.match(/^(\{\{c:#[0-9a-fA-F]{6}\|)([^}]*)(\}\})$/);
+    if (cm) return cm[1] + stripHeadingNum(cm[2]) + cm[3];
+    return stripHeadingNum(s);
+  }
+  function numLabel(level, n) {
+    if (level === 1) return cnNum(n) + '、';
+    if (level === 2) return '（' + cnNum(n) + '）';
+    if (level === 3) return n + '. ';
+    if (level === 4) return '（' + n + '）';
+    return '';
+  }
+  /* 有序列表跟随最近标题的下一层级，保证 一、→（一）→1.→（1）→缩进 连续 */
+  function listStyleFor(headingLevel) {
+    if (headingLevel === 1) return 'paren-cn';
+    if (headingLevel === 2) return 'decimal';
+    if (headingLevel === 3) return 'paren';
+    if (headingLevel >= 4) return 'indent';
+    return 'decimal';
+  }
+  function normalizeLineNumbers(line) {
+    const t = String(line || '');
+    const hm = t.match(/^(\s*)(#{1,4})\s+(.*)$/);
+    if (hm) return hm[1] + hm[2] + ' ' + stripHeadingText(hm[3]);
+    const pm = t.match(/^(\s*)\[\[part:(.*?)\]\]\s*$/);
+    if (pm) return pm[1] + '[[part:' + stripHeadingText(pm[2]) + ']]';
+    const bm = t.match(/^(\s*)>\s+(\d{1,3}[.、)）]\s+(.+))$/);
+    if (bm) return bm[1] + bm[2].replace(/^(\d{1,3})[.、)）]\s+/, '1. ');
+    const lm = t.match(/^(\s*)(\d{1,3})[、)）]\s+(.*)$/);
+    if (lm) return lm[1] + lm[2] + '. ' + lm[3];
+    return t;
+  }
+  function normalizeNoteNumbers(content) {
+    const src = String(content || '').replace(/\r\n?/g, '\n');
+    const lines = src.split('\n');
+    let inCode = false, changed = false;
+    const out = lines.map(raw => {
+      if (/^```/.test(raw.trim())) { inCode = !inCode; return raw; }
+      if (inCode) return raw;
+      const n = normalizeLineNumbers(raw);
+      if (n !== raw) changed = true;
+      return n;
+    });
+    return changed ? out.join('\n') : content;
+  }
+  function normalizeNotesNumbers() {
+    let changed = false;
+    notes.forEach(n => {
+      const r = normalizeNoteNumbers(n.content || '');
+      if (r !== n.content) { n.content = r; changed = true; }
+    });
+    if (changed) persist();
+  }
   const XMIND_IMG_RE = /xmind-image:\/\/[^\s)\]"'<>]+|!\[[^\]]*\]\([^)]*\)|\[图片[^\]]*\]/g;
   function xmindReplaceImages(text, state) {
     return String(text || '').replace(XMIND_IMG_RE, () => {
@@ -2370,27 +2589,26 @@
     }
     return out;
   }
-  function xmindTitleLines(title, level, red, idx) {
-    const raw = String(title || '').trim();
+  function xmindTitleLines(title, level, red) {
+    const raw = String(title || '').trim().replace(/^(?:#{1,6}\s+)+/, '').replace(/```/g, '');
     if (!raw) return [];
     if (looksLikeCodeLine(raw)) return wrapCode(raw).split('\n');
-    const clean = stripXmindNum(raw);
+    const clean = stripHeadingText(stripXmindNum(raw));
     if (!clean || /^图\d+$/.test(clean)) return [xmindTopicTitleText(raw, red)];
     const styled = xmindTopicTitleText(clean, red);
-    const num = idx || 1;
-    if (level === 2) return ['# ' + cnNum(num) + '、' + styled];
-    if (level === 3) return ['## （' + cnNum(num) + '）' + styled];
-    if (level === 4) return ['### ' + num + '. ' + styled];
-    if (level === 5) return ['#### （' + num + '）' + styled];
+    if (level === 2) return ['# ' + styled];
+    if (level === 3) return ['## ' + styled];
+    if (level === 4) return ['### ' + styled];
+    if (level === 5) return ['#### ' + styled];
     return ['  '.repeat(Math.max(1, level - 5)) + '- ' + styled];
   }
-  function collectXmindBranch(topic, level, lines, idx, state) {
+  function collectXmindBranch(topic, level, lines, state) {
     if (!topic) return;
-    lines.push(...xmindTitleLines(topic.title, level, topic.red, idx));
+    lines.push(...xmindTitleLines(topic.title, level, topic.red));
     lines.push(...xmindImageLines(topic, state));
     lines.push(...formatXmindText(topic.note, ''));
     if (topic.labels && topic.labels.length) lines.push('标签：' + topic.labels.join('、'));
-    topic.children.forEach((c, i) => collectXmindBranch(c, level + 1, lines, i + 1, state));
+    topic.children.forEach(c => collectXmindBranch(c, level + 1, lines, state));
   }
   function xmindContentFromTree(root, sheetTitle, state) {
     const blocks = [];
@@ -2401,8 +2619,8 @@
       lines.push(...xmindImageLines(branch, state));
       lines.push(...formatXmindText(branch.note, ''));
       if (branch.labels && branch.labels.length) lines.push('标签：' + branch.labels.join('、'));
-      branch.children.forEach((c, idx) => collectXmindBranch(c, 2, lines, idx + 1, state));
-      const partTitle = xmindTopicTitleText(stripXmindNum(branch.title) || branch.title, branch.red) || ('Part' + (i + 1));
+      branch.children.forEach(c => collectXmindBranch(c, 2, lines, state));
+      const partTitle = xmindTopicTitleText(stripHeadingText(stripXmindNum(branch.title)) || branch.title, branch.red) || ('Part' + (i + 1));
       blocks.push('[[part:' + partTitle + ']]\n' + lines.join('\n').trim());
     });
     if (!blocks.length) blocks.push(root.title ? '# ' + root.title : '');
